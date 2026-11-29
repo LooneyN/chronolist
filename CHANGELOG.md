@@ -5,10 +5,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [4.3.0] - 2026-11-29
+
+### Added
+- Search terms in custom lists can use modifiers: a term in quotes only matches whole words ("GTA VI" finds "GTA VI Trailer" but no longer "GTA Vice City"), and a star at the end means "word starts with" (zelda* finds "Zelda" and "Zeldas"). Terms without either work as before.
+- The list editor no longer shows excluded videos that don't match the rules anyway, and saving the list removes them from its exclusions.
+
 ## [4.2.1] - 2026-11-13
 
 ### Changed
-- Log lines of a run or check for a channel that isn't shown start with that channel's handle in cyan (e.g. "@CHANNEL // 2026 // NO NEW VIDEOS").
+- Log lines of a run or check for a channel that isn't shown start with that channel's handle in cyan.
 - AUTO-CHECK with an interval remembers its last check across restarts: after a restart the next check follows the interval instead of running again after one minute. If the last check is longer ago than the interval, it still runs one minute after the start.
 
 ## [4.2.0] - 2026-11-08
@@ -276,7 +282,8 @@ First public release.
 
 Versions before 2.7.0 were developed privately and are not published.
 
-[Unreleased]: https://github.com/LooneyN/chronolist/compare/v4.2.1...HEAD
+[Unreleased]: https://github.com/LooneyN/chronolist/compare/v4.3.0...HEAD
+[4.3.0]: https://github.com/LooneyN/chronolist/compare/v4.2.1...v4.3.0
 [4.2.1]: https://github.com/LooneyN/chronolist/compare/v4.2.0...v4.2.1
 [4.2.0]: https://github.com/LooneyN/chronolist/compare/v4.1.0...v4.2.0
 [4.1.0]: https://github.com/LooneyN/chronolist/compare/v4.0.1...v4.1.0
