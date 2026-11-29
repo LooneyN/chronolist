@@ -5,7 +5,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
-### Added
+## [4.3.1] - 2026-11-29
+
+### Fixed
 - New year: on January 1 (or at the first start in the new year) every channel gets its new year card, also while Chronolist keeps running. The new year is selected for START, sits right after the previous year, and gets AUTO if the previous year had it, so AUTO-CHECK keeps adding new videos without any manual step.
 
 ## [4.3.0] - 2026-11-29
@@ -285,7 +287,8 @@ First public release.
 
 Versions before 2.7.0 were developed privately and are not published.
 
-[Unreleased]: https://github.com/LooneyN/chronolist/compare/v4.3.0...HEAD
+[Unreleased]: https://github.com/LooneyN/chronolist/compare/v4.3.1...HEAD
+[4.3.1]: https://github.com/LooneyN/chronolist/compare/v4.3.0...v4.3.1
 [4.3.0]: https://github.com/LooneyN/chronolist/compare/v4.2.1...v4.3.0
 [4.2.1]: https://github.com/LooneyN/chronolist/compare/v4.2.0...v4.2.1
 [4.2.0]: https://github.com/LooneyN/chronolist/compare/v4.1.0...v4.2.0
