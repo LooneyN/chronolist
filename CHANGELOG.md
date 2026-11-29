@@ -5,6 +5,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+- New year: on January 1 (or at the first start in the new year) every channel gets its new year card, also while Chronolist keeps running. The new year is selected for START, sits right after the previous year, and gets AUTO if the previous year had it, so AUTO-CHECK keeps adding new videos without any manual step.
+
 ## [4.3.0] - 2026-11-29
 
 ### Added

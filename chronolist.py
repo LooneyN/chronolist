@@ -100,7 +100,7 @@ PRIVACY_OPTIONS = ("public", "unlisted", "private")
 TEMPLATE_FIELDS = ("channel", "handle", "year", "count")
 APP_NAME = "Chronolist"
 VERSION = "4.4.0-dev"   # Entwicklungsstand; beim Release ohne "-dev"
-BUILD = 189
+BUILD = 190
 REPO = "LooneyN/chronolist"
 REPO_URL = f"https://github.com/{REPO}"
 # ------------------------------------------------------------------------------
@@ -400,6 +400,30 @@ def set_auto(key, on):
         AUTO_YEARS.add(key)
     else:
         AUTO_YEARS.discard(key)
+
+
+def roll_year(folder, year):
+    """Neues Jahr: Karte vorbereiten. Das neue Jahr wird für START markiert, steht in der Reihenfolge hinter dem
+    Vorjahr und bekommt AUTO, wenn das Vorjahr AUTO hatte. Pro Kanal und Jahr nur einmal (merkt sich "rolled")."""
+    vf = folder / "view.json"
+    view = load(vf, {}) or {}
+    ch = view.get("channel") or {}
+    if not view or int(view.get("rolled") or 0) >= year:
+        return False
+    if ch.get("first_year") and int(ch["first_year"]) > year:
+        return False
+    view["rolled"] = year
+    auto = [y for y in (view.get("auto_years") or []) if isinstance(y, int)]
+    if year - 1 in auto and year not in auto:
+        auto.append(year)
+        view["auto_years"] = sorted(auto)
+    if isinstance(view.get("years"), list) and year not in view["years"]:
+        view["years"].append(year)
+    order = view.get("year_order")
+    if isinstance(order, list) and year not in order:
+        order.insert(order.index(year - 1) + 1 if year - 1 in order else len(order), year)
+    save(vf, view)
+    return True
 
 
 def auto_defaults(folder, first_year):
@@ -9037,6 +9061,7 @@ class App(tk.Tk):
         if "--minimized" in sys.argv:
             self.after(400, self.iconify)
         self.after(30000, self.auto_tick)
+        self.after(300, self.new_year_check)
         if not self.settings.get("edge_notice"):
             self.after(1200, lambda: self.winfo_exists() and EdgeNoticeDialog(self))
         self.after(2000, self.quota_tick)
@@ -9091,7 +9116,8 @@ class App(tk.Tk):
         """Ansicht des aktuellen Kanals in data/<kanal>/view.json merken (für das Zurückwechseln)."""
         if not ctx().channel.get("first_year"):
             return
-        save(view_file(), {"channel": dict(ctx().channel),
+        rolled = (load(view_file(), {}) or {}).get("rolled")
+        save(view_file(), {"channel": dict(ctx().channel), "rolled": rolled,
                            "years": list(self.settings.get("years", [])),
                            "year_order": list(self.settings.get("year_order", [])),
                            "hide_done": bool(self.settings.get("hide_done")),
@@ -9352,6 +9378,7 @@ class App(tk.Tk):
             self.write_log(L(f"AUTO-CHECK ERROR // {e}", f"AUTO-PRÜFUNG FEHLER // {e}"), "err")
 
     def auto_tick_run(self):
+        self.new_year_check()
         if self.worker and self.worker.is_alive():
             return
         if not all(get_creds()) or not load(TOKEN_FILE, None):
@@ -9811,8 +9838,27 @@ class App(tk.Tk):
         w = self.worker
         return w is not None and getattr(w, "ctx", None) is not None and w.ctx.chan_dir != ctx().chan_dir
 
-    def apply_channel(self, info):
-        if ctx().channel.get("first_year"):
+    def new_year_check(self):
+        """Jahreswechsel (beim Start und alle 30 s): neue Jahreskarte für alle Kanäle vorbereiten, AUTO vom
+        Vorjahr übernehmen und den angezeigten Kanal neu aufbauen."""
+        year = datetime.date.today().year
+        if getattr(self, "cur_year", None) == year:
+            return
+        startup = getattr(self, "cur_year", None) is None
+        self.cur_year = year
+        shown = bool(ctx().channel.get("first_year"))
+        if shown:
+            self.save_view()                     # aktuelle Ansicht sichern, bevor die Dateien ergänzt werden
+        changed = False
+        for c in load_channels():
+            changed = roll_year(channel_folder(c), year) or changed
+        if shown and (changed or not startup):
+            self.apply_channel(dict(ctx().channel), save_old=False)
+            if not startup:
+                self.write_log(L(f"NEW YEAR // {year} IS READY", f"NEUES JAHR // {year} IST BEREIT"), "ok")
+
+    def apply_channel(self, info, save_old=True):
+        if ctx().channel.get("first_year") and save_old:
             self.save_view()                     # Ansicht des bisherigen Kanals merken
             if self.auto_check:                  # bisheriger Kanal läuft im Hintergrund weiter: Zeitplan merken
                 self.auto_next_by[ctx().chan_dir.name] = self.auto_next
