@@ -47,6 +47,12 @@ try:
 except ImportError:  # nicht unter Windows
     winreg = None
 
+try:                    # Symbol im Infobereich (Tray); fehlt es, bleibt alles wie bisher in der Taskleiste
+    import pystray
+    from PIL import Image as PILImage
+except Exception:  # noqa: BLE001
+    pystray = None
+
 # ---------------------------------------------------------------- Einstellungen
 # Zugangsdaten stehen NICHT im Code, sondern in credentials.json (wird über API SETUP angelegt).
 # Kanal wird im Programm eingegeben und in settings.json gespeichert.
@@ -100,7 +106,7 @@ PRIVACY_OPTIONS = ("public", "unlisted", "private")
 TEMPLATE_FIELDS = ("channel", "handle", "year", "count")
 APP_NAME = "Chronolist"
 VERSION = "4.4.0-dev"   # Entwicklungsstand; beim Release ohne "-dev"
-BUILD = 190
+BUILD = 191
 REPO = "LooneyN/chronolist"
 REPO_URL = f"https://github.com/{REPO}"
 # ------------------------------------------------------------------------------
@@ -6666,12 +6672,23 @@ class AppSettingsDialog(tk.Toplevel):
                                      L("FLASH THE TASKBAR AND SHOW A WINDOWS NOTIFICATION",
                                        "TASKLEISTE BLINKT, WINDOWS-BENACHRICHTIGUNG"),
                                      self.alerts, self.toggle_alerts, compact=True)
-        self.alert_card.pack(fill="x", pady=(0, px(18)))
+        self.alert_card.pack(fill="x", pady=(0, px(6)))
         Tooltip(self.alert_card, L("When the AUTO-CHECK has added new videos, the taskbar icon flashes. If Chronolist "
                                    "is minimized or in the background, Windows also shows a notification.",
                                    "Hat die AUTO-PRÜFUNG neue Videos ergänzt, blinkt das Taskleisten-Symbol. Ist "
                                    "Chronolist minimiert oder im Hintergrund, zeigt Windows zusätzlich eine "
                                    "Benachrichtigung."))
+        self.tray = bool(app.settings.get("tray", False))
+        self.tray_card = ToggleCard(body, L("MINIMIZE TO TRAY", "IN DEN INFOBEREICH"),
+                                    L("X AND MINIMIZE KEEP IT RUNNING IN THE TRAY", "X UND MINIMIEREN: LÄUFT IM INFOBEREICH WEITER"),
+                                    self.tray, self.toggle_tray, available=pystray is not None, compact=True)
+        self.tray_card.pack(fill="x", pady=(0, px(18)))
+        Tooltip(self.tray_card, L("Closing or minimizing the window hides Chronolist in the tray (next to the clock) "
+                                  "instead of the taskbar; AUTO-CHECK keeps running. Click the icon to open it, "
+                                  "right-click it to exit.",
+                                  "Schließen oder Minimieren versteckt Chronolist im Infobereich (neben der Uhr) statt "
+                                  "in der Taskleiste; AUTO-CHECK läuft weiter. Klick aufs Symbol öffnet es, Rechtsklick "
+                                  "zum Beenden."))
 
         Section(body, L("START", "START"), "SYSTEM // BOOT").pack(fill="x", pady=(0, px(8)))
         self.autorun = app.autorun
@@ -6692,7 +6709,7 @@ class AppSettingsDialog(tk.Toplevel):
                                   "von allein."))
         self.minimized = app.win_min
         self.min_card = ToggleCard(body, L("START MINIMIZED", "MINIMIERT STARTEN"),
-                                   L("OPEN IN THE TASKBAR, NOT ON SCREEN", "IN DER TASKLEISTE, NICHT AUF DEM BILDSCHIRM"),
+                                   L("OPEN IN THE TASKBAR OR TRAY, NOT ON SCREEN", "IN TASKLEISTE ODER INFOBEREICH, NICHT AUF DEM BILDSCHIRM"),
                                    self.minimized, self.toggle_minimized, available=winreg is not None, compact=True,
                                    locked_sub=L("TURN ON START ON BOOT FIRST", "ZUERST MIT WINDOWS STARTEN EINSCHALTEN"))
         self.min_card.pack(fill="x", pady=(0, px(18)))
@@ -6778,6 +6795,12 @@ class AppSettingsDialog(tk.Toplevel):
         self.alerts = not self.alerts
         self.alert_card.update_value(self.alerts)
 
+    def toggle_tray(self):
+        if pystray is None:
+            return
+        self.tray = not self.tray
+        self.tray_card.update_value(self.tray)
+
     def toggle_boot(self):
         self.boot = not self.boot
         self.boot_card.update_value(self.boot)
@@ -6803,7 +6826,8 @@ class AppSettingsDialog(tk.Toplevel):
         self.app.set_windows(self.boot, self.minimized and self.boot)
         self.app.autorun = self.autorun
         self.app.alerts = self.alerts
-        st.update(start_minimized=self.minimized, alerts=self.alerts)
+        st.update(start_minimized=self.minimized, alerts=self.alerts, tray=self.tray)
+        self.app.set_tray(self.tray)
         st["autorun"] = self.autorun
         lang_changed = self.language != LANG
         size_changed = self.ui_scale != st.get("ui_scale", UI_SCALE_DEFAULT)
@@ -7010,7 +7034,8 @@ HELP_TEXT_DE = [
            "Protokoll. Nach dem Speichern startet Chronolist kurz neu.\n"
            "Autostart: legt beim Öffnen von Chronolist sofort los.\n"
            "Mit Windows starten: startet Chronolist zusammen mit Windows. Zusammen mit Autostart läuft dann alles von allein.\n"
-           "Minimiert starten: Chronolist öffnet sich beim Start mit Windows minimiert in der Taskleiste. Nur wählbar, wenn Mit Windows starten an ist.\n"
+           "Minimiert starten: Chronolist öffnet sich beim Start mit Windows minimiert in der Taskleiste (mit In den Infobereich im Infobereich). Nur wählbar, wenn Mit Windows starten an ist.\n"
+           "In den Infobereich: X und Minimieren verstecken Chronolist im Infobereich neben der Uhr statt in der Taskleiste; AUTO-CHECK läuft weiter. Klick aufs Symbol öffnet das Fenster, Rechtsklick > Beenden schließt Chronolist.\n"
            "Nach Updates suchen: ob Chronolist beim Start bei GitHub nach einer neuen Version fragt."),
     ("dt", "AUTO-CHECK"),
     ("dd", "Die Karte AUTO-CHECK im Hauptfenster schaltet die automatische Suche nach neuen Videos ein. Dann zeigt "
@@ -7267,7 +7292,8 @@ HELP_TEXT_EN = [
            "Chronolist restarts briefly after saving.\n"
            "Auto-run: starts working as soon as Chronolist opens.\n"
            "Start on boot: starts Chronolist together with Windows. Together with auto-run everything runs by itself.\n"
-           "Start minimized: when Chronolist starts with Windows, its window opens minimized in the taskbar. Only available when Start on boot is on.\n"
+           "Start minimized: when Chronolist starts with Windows, its window opens minimized in the taskbar (with Minimize to tray: in the tray). Only available when Start on boot is on.\n"
+           "Minimize to tray: X and minimize hide Chronolist in the tray next to the clock instead of the taskbar; AUTO-CHECK keeps running. Click the icon to open the window, right-click > Exit to quit Chronolist.\n"
            "Check for updates: whether Chronolist asks GitHub for a new version on start."),
     ("dt", "AUTO-CHECK"),
     ("dd", "The AUTO-CHECK card in the main window switches on the automatic search for new videos. Then every card "
@@ -8791,6 +8817,34 @@ def setup_theme(root):
 
 
 # ----------------------------------------------------------------------- App
+
+class TrayIcon:
+    """Chronolist-Symbol im Infobereich der Taskleiste. Läuft in einem eigenen Thread; Klicks landen über die
+    Nachrichten-Warteschlange im Hauptfenster (Tk darf nur aus seinem eigenen Thread bedient werden)."""
+
+    def __init__(self, app):
+        import base64
+        import io
+        self.app = app
+        img = PILImage.open(io.BytesIO(base64.b64decode("".join(LOGO_PNG[64]))))
+        menu = pystray.Menu(
+            pystray.MenuItem(L("Open Chronolist", "Chronolist öffnen"), self._open, default=True),
+            pystray.MenuItem(L("Exit", "Beenden"), self._quit))
+        self.icon = pystray.Icon(APP_NAME, img, APP_NAME, menu)
+        self.icon.run_detached()
+
+    def _open(self, icon=None, item=None):
+        self.app.out.put(("tray", "show"))
+
+    def _quit(self, icon=None, item=None):
+        self.app.out.put(("tray", "quit"))
+
+    def stop(self):
+        try:
+            self.icon.stop()
+        except Exception:  # noqa: BLE001
+            pass
+
 class App(tk.Tk):
     def __init__(self):
         enable_dpi_awareness()
@@ -9049,7 +9103,12 @@ class App(tk.Tk):
         self.set_status("idle")
         self.write_log(L("CHRONOLIST ONLINE // SYSTEMS NOMINAL", "CHRONOLIST ONLINE // ALLE SYSTEME BEREIT"), "info")
         self.show_post_update()
-        self.protocol("WM_DELETE_WINDOW", self.on_close)
+        self.protocol("WM_DELETE_WINDOW", self.close_request)
+        self.tray = None
+        self.tray_on = bool(self.settings.get("tray", False)) and pystray is not None
+        if self.tray_on:
+            self.set_tray(True)
+        self.bind("<Unmap>", self._on_unmap, add="+")
         self.after(200, self.poll)
         self.after(40, self.animate)
         if self.settings.get("check_updates", True):
@@ -9059,7 +9118,7 @@ class App(tk.Tk):
         if self.autorun:
             self.after(1500, self.start)
         if "--minimized" in sys.argv:
-            self.after(400, self.iconify)
+            self.after(400, self.hide_to_tray if self.tray_on else self.iconify)
         self.after(30000, self.auto_tick)
         self.after(300, self.new_year_check)
         if not self.settings.get("edge_notice"):
@@ -10123,7 +10182,60 @@ class App(tk.Tk):
         self.settings["window"] = {"geometry": self._normal_geom or self.geometry(), "zoomed": zoomed}
         save_settings_file(self.settings)
 
+    # --- Infobereich (Tray)
+    def set_tray(self, on):
+        """MINIMIZE TO TRAY ein/aus: Symbol im Infobereich anzeigen bzw. entfernen."""
+        self.tray_on = bool(on) and pystray is not None
+        if self.tray_on and not self.tray:
+            try:
+                self.tray = TrayIcon(self)
+            except Exception as e:  # noqa: BLE001
+                self.tray_on = False
+                self.write_log(L(f"TRAY ICON NOT AVAILABLE // {e}", f"TRAY-SYMBOL NICHT VERFÜGBAR // {e}"), "warn")
+        elif not self.tray_on and self.tray:
+            self.tray.stop()
+            self.tray = None
+            if self.state() == "withdrawn":
+                self.show_from_tray()
+
+    def _on_unmap(self, e):
+        # Minimieren-Knopf: mit Tray ganz aus der Taskleiste nehmen
+        if e.widget is self and self.tray_on and self.state() == "iconic":
+            self.after(10, self.hide_to_tray)
+
+    def hide_to_tray(self):
+        try:
+            self.save_window()
+        except Exception:  # noqa: BLE001
+            pass
+        self.withdraw()
+        if not self.settings.get("tray_hint"):
+            self.settings["tray_hint"] = True
+            save_settings_file(self.settings)
+            windows_toast(APP_NAME, L("Chronolist keeps running in the tray. Click its icon to open it again; "
+                                      "right-click it to exit.",
+                                      "Chronolist läuft im Infobereich weiter. Klick auf das Symbol öffnet es wieder, "
+                                      "Rechtsklick zum Beenden."))
+
+    def show_from_tray(self):
+        self.deiconify()
+        self.lift()
+        try:
+            self.focus_force()
+        except tk.TclError:
+            pass
+
+    def close_request(self):
+        """X am Fenster: mit MINIMIZE TO TRAY in den Infobereich, sonst beenden."""
+        if self.tray_on and self.tray:
+            self.hide_to_tray()
+        else:
+            self.on_close()
+
     def on_close(self):
+        if self.tray:
+            self.tray.stop()
+            self.tray = None
         try:
             self.save_window()
         except Exception:  # noqa: BLE001
@@ -10341,6 +10453,12 @@ class App(tk.Tk):
                     self.chip_label = None
                 elif kind == "browser_login":
                     self.set_status("browser_login")
+                elif kind == "tray":
+                    if msg[1] == "show":
+                        self.show_from_tray()
+                    elif msg[1] == "quit":
+                        self.on_close()
+                        return
                 elif kind == "edge_signin":
                     if self.alerts:
                         flash_taskbar(self)
