@@ -1,2 +1,4 @@
 requests>=2.31
 playwright>=1.40
+pystray>=0.19
+Pillow>=10.0

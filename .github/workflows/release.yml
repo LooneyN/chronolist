@@ -43,7 +43,7 @@ jobs:
           pip install -r requirements.txt pyinstaller
 
       - name: Build exe
-        run: pyinstaller --onefile --windowed --name Chronolist --icon assets/chronolist.ico chronolist.py
+        run: pyinstaller --onefile --windowed --name Chronolist --icon assets/chronolist.ico --hidden-import pystray._win32 chronolist.py
 
       - name: Package
         shell: pwsh

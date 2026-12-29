@@ -5,6 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [4.4.0] - 2026-12-29
+
+### Added
+- PROGRAM > MINIMIZE TO TRAY (off by default): closing or minimizing the window hides Chronolist in the tray next to the clock instead of the taskbar, and AUTO-CHECK keeps running. Click the tray icon to open the window again; right-click > Exit quits Chronolist. With START MINIMIZED, Chronolist then starts in the tray.
+
 ## [4.3.1] - 2026-11-29
 
 ### Fixed
@@ -287,7 +292,8 @@ First public release.
 
 Versions before 2.7.0 were developed privately and are not published.
 
-[Unreleased]: https://github.com/LooneyN/chronolist/compare/v4.3.1...HEAD
+[Unreleased]: https://github.com/LooneyN/chronolist/compare/v4.4.0...HEAD
+[4.4.0]: https://github.com/LooneyN/chronolist/compare/v4.3.1...v4.4.0
 [4.3.1]: https://github.com/LooneyN/chronolist/compare/v4.3.0...v4.3.1
 [4.3.0]: https://github.com/LooneyN/chronolist/compare/v4.2.1...v4.3.0
 [4.2.1]: https://github.com/LooneyN/chronolist/compare/v4.2.0...v4.2.1
