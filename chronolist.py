@@ -10523,42 +10523,5 @@ class App(tk.Tk):
         self.after(200, self.poll)
 
 
-def hide_own_console():
-    """Per Doppelklick auf die .py gestartet: Windows öffnet dafür ein eigenes Konsolenfenster (über den
-    Python-Launcher py.exe). Das wird ausgeblendet. Aus einem offenen Terminal gestartet (cmd, PowerShell)
-    bleibt es sichtbar."""
-    if os.name != "nt" or getattr(sys, "frozen", False):
-        return
-    try:
-        import ctypes
-        from ctypes import wintypes
-        k32 = ctypes.windll.kernel32
-        hwnd = k32.GetConsoleWindow()
-        if not hwnd:
-            return
-        pids = (wintypes.DWORD * 16)()
-        n = k32.GetConsoleProcessList(pids, 16)
-        me = os.getpid()
-        others = []
-        for pid in list(pids)[:min(n, 16)]:
-            if pid == me:
-                continue
-            name = ""
-            h = k32.OpenProcess(0x1000, False, pid)       # PROCESS_QUERY_LIMITED_INFORMATION
-            if h:
-                buf = ctypes.create_unicode_buffer(1024)
-                size = wintypes.DWORD(1024)
-                if k32.QueryFullProcessImageNameW(h, 0, buf, ctypes.byref(size)):
-                    name = Path(buf.value).name.lower()
-                k32.CloseHandle(h)
-            others.append(name)
-        # nur der Launcher (oder niemand) teilt sich die Konsole: sie gehört zu diesem Start -> ausblenden
-        if all(x in ("py.exe", "pyw.exe", "python.exe", "pythonw.exe") for x in others):
-            ctypes.windll.user32.ShowWindow(hwnd, 0)
-    except Exception:  # noqa: BLE001
-        pass
-
-
 if __name__ == "__main__":
-    hide_own_console()
     App().mainloop()
