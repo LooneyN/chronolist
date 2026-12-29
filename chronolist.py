@@ -106,7 +106,7 @@ PRIVACY_OPTIONS = ("public", "unlisted", "private")
 TEMPLATE_FIELDS = ("channel", "handle", "year", "count")
 APP_NAME = "Chronolist"
 VERSION = "4.4.0-dev"   # Entwicklungsstand; beim Release ohne "-dev"
-BUILD = 191
+BUILD = 192
 REPO = "LooneyN/chronolist"
 REPO_URL = f"https://github.com/{REPO}"
 # ------------------------------------------------------------------------------
@@ -10523,5 +10523,22 @@ class App(tk.Tk):
         self.after(200, self.poll)
 
 
+def hide_own_console():
+    """Per Doppelklick auf die .py gestartet: Windows öffnet dafür ein eigenes Konsolenfenster. Das wird
+    ausgeblendet. Aus einem offenen Terminal gestartet (Konsole wird geteilt) bleibt es sichtbar."""
+    if os.name != "nt" or getattr(sys, "frozen", False):
+        return
+    try:
+        import ctypes
+        k32 = ctypes.windll.kernel32
+        procs = (ctypes.c_uint * 2)()
+        hwnd = k32.GetConsoleWindow()
+        if hwnd and k32.GetConsoleProcessList(procs, 2) == 1:
+            ctypes.windll.user32.ShowWindow(hwnd, 0)
+    except Exception:  # noqa: BLE001
+        pass
+
+
 if __name__ == "__main__":
+    hide_own_console()
     App().mainloop()

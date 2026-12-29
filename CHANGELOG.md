@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 - PROGRAM > MINIMIZE TO TRAY (off by default): closing or minimizing the window hides Chronolist in the tray next to the clock instead of the taskbar, and AUTO-CHECK keeps running. Click the tray icon to open the window again; right-click > Exit quits Chronolist. With START MINIMIZED, Chronolist then starts in the tray.
+- Running from source: when chronolist.py is started by double-click, the extra console window is hidden. Started from an open terminal, the console stays visible.
 
 ## [4.3.1] - 2026-11-29
 
